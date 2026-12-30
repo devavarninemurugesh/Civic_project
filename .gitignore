@@ -18,6 +18,10 @@ client/dist/
 # Local uploaded files (keep folder via .gitkeep if present)
 server/uploads/*
 !server/uploads/.gitkeep
+streamlit_app/uploads/*
+streamlit_app/civicfix.db
+__pycache__/
+*.py[cod]
 
 # Logs, caches & OS junk
 *.tsbuildinfo
