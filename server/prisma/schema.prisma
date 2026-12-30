@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  WORKER
+  ADMIN
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ComplaintCategory {
+  ROADS
+  WATER
+  ELECTRICITY
+  SANITATION
+  DRAINAGE
+  PARKS
+  PUBLIC_SAFETY
+  OTHER
+}
+
+enum AttachmentType {
+  BEFORE
+  AFTER
+}
+
+enum NotificationType {
+  STATUS_CHANGE
+  ASSIGNMENT
+  OVERDUE
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role     @default(CITIZEN)
+  department   String?
+  area         String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reportedComplaints Complaint[]     @relation("CitizenComplaints")
+  assignedComplaints Complaint[]     @relation("WorkerComplaints")
+  attachments        Attachment[]    @relation("UploadedAttachments")
+  statusChanges      StatusHistory[] @relation("StatusChangedBy")
+  statusAssignments  StatusHistory[] @relation("StatusAssignedTo")
+  notifications      Notification[]  @relation("UserNotifications")
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Complaint {
+  id                 String            @id @default(cuid())
+  trackingCode       String            @unique
+  title              String
+  description        String
+  category           ComplaintCategory
+  area               String
+  address            String
+  latitude           Float
+  longitude          Float
+  status             ComplaintStatus   @default(SUBMITTED)
+  priority           Priority?
+  citizenId          String
+  assignedWorkerId   String?
+  verifiedAt         DateTime?
+  dueAt              DateTime?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  reopenedAt         DateTime?
+  reopenCount        Int               @default(0)
+  rejectedReason     String?
+  reopenReason       String?
+  overdueAlertSentAt DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  citizen        User            @relation("CitizenComplaints", fields: [citizenId], references: [id], onDelete: Restrict)
+  assignedWorker User?           @relation("WorkerComplaints", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
+  attachments    Attachment[]
+  statusHistory  StatusHistory[]
+  notifications  Notification[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([category])
+  @@index([area])
+  @@index([citizenId])
+  @@index([assignedWorkerId])
+  @@index([dueAt])
+  @@index([createdAt])
+}
+
+model Attachment {
+  id           String         @id @default(cuid())
+  complaintId  String
+  uploadedById String
+  type         AttachmentType
+  filePath     String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime       @default(now())
+
+  complaint  Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  uploadedBy User      @relation("UploadedAttachments", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, type])
+  @@index([uploadedById])
+}
+
+model StatusHistory {
+  id           String           @id @default(cuid())
+  complaintId  String
+  changedById  String
+  fromStatus   ComplaintStatus?
+  toStatus     ComplaintStatus
+  note         String?
+  assignedToId String?
+  createdAt    DateTime         @default(now())
+
+  complaint  Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  changedBy  User      @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  assignedTo User?     @relation("StatusAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([complaintId, createdAt])
+  @@index([changedById])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  complaintId String?
+  type        NotificationType
+  title       String
+  message     String
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user      User       @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  complaint Complaint? @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([complaintId])
+}

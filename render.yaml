@@ -1,0 +1,53 @@
+# Render Blueprint for CivicFix Backend + PostgreSQL + Persistent Uploads Disk
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: Persistent disks require a paid Render Web Service plan (starter or above).
+# After deploying the Vercel frontend, set CLIENT_ORIGIN to your exact https://*.vercel.app URL.
+
+databases:
+  - name: civicfix-db
+    plan: basic-256mb
+    databaseName: civicfix
+    user: civicfix_user
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: civicfix-server
+    runtime: node
+    plan: starter
+    rootDir: server
+    buildCommand: npm install --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && node dist/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: civicfix-uploads
+      mountPath: /var/data/uploads
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: civicfix-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "5"
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_WORKER_PASSWORD
+        sync: false
+      - key: SEED_CITIZEN_PASSWORD
+        sync: false

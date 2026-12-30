@@ -1,0 +1,43 @@
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 23% 97%;      /* #F7F8FA */
+    --foreground: 218 54% 20%;      /* #172B4D */
+    --card: 0 0% 100%;              /* #FFFFFF */
+    --card-foreground: 218 54% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 54% 20%;
+    --primary: 218 54% 20%;         /* #172B4D */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 93%;
+    --secondary-foreground: 218 54% 20%;
+    --muted: 216 25% 94%;
+    --muted-foreground: 215 20% 42%;
+    --accent: 176 74% 27%;          /* #12766F */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 25% 86%;
+    --input: 214 25% 82%;
+    --ring: 176 74% 27%;
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  :focus-visible {
+    outline: 2px solid #12766f;
+    outline-offset: 2px;
+  }
+}
